@@ -36,6 +36,7 @@ class TestToolsMounting(unittest.IsolatedAsyncioTestCase):
                     "metadata": True,
                     "labels": True,
                     "assets": True,
+                    "criteria": True,
                 }
             }
         )
@@ -54,6 +55,8 @@ class TestToolsMounting(unittest.IsolatedAsyncioTestCase):
         self.assertIn("labels_manage_label_associations", tool_names)
         self.assertIn("assets_create_asset", tool_names)
         self.assertIn("assets_upload_video_asset", tool_names)
+        self.assertIn("criteria_manage_negative_keywords", tool_names)
+        self.assertIn("criteria_manage_shared_negative_sets", tool_names)
 
     @patch("ads_mcp.config.ToolsConfig.load")
     async def test_mounting_disabled_namespaces(self, mock_load):
@@ -118,6 +121,13 @@ class TestToolsMounting(unittest.IsolatedAsyncioTestCase):
                         ],
                     },
                     "search": True,
+                    "criteria": {
+                        "enabled": True,
+                        "enabled_tools": [
+                            {"manage_negative_keywords": True},
+                            {"manage_shared_negative_sets": False},
+                        ],
+                    },
                 }
             }
         )
@@ -130,6 +140,8 @@ class TestToolsMounting(unittest.IsolatedAsyncioTestCase):
 
         self.assertNotIn("accounts_list_accessible_customers", tool_names)
         self.assertIn("search_search", tool_names)
+        self.assertIn("criteria_manage_negative_keywords", tool_names)
+        self.assertNotIn("criteria_manage_shared_negative_sets", tool_names)
 
     @patch("importlib.import_module")
     @patch("pkgutil.iter_modules")
