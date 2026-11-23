@@ -243,6 +243,7 @@ Audit records can also be persisted to `filetree`, `redis`, `firestore`, or `mem
 | `GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET` | Google Cloud OAuth 2.0 Client Secret. |
 | `GOOGLE_ADS_MCP_BASE_URL` | Public base URL of the HTTP server (default: `http://localhost:8080`). |
 | `GOOGLE_ADS_MCP_JWT_SIGNING_KEY` | Recommended for multi-instance or persistent HTTP deployments to sign FastMCP JWTs consistently. |
+| `FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN` | Optional FastMCP setting (`true`/`false`). Disabled by default by this server because its catalog is static and idle `subscriptions/listen` streams keep request-billed serverless instances (such as Cloud Run) active. Set to `true` to opt in for clients that require `subscriptions/listen`. |
 
 #### OAuth State & Audit Persistence
 
@@ -304,8 +305,9 @@ Running the server in a local rootless container isolates OAuth secrets and stor
 
 #### HTTP Interoperability Notes
 
-- **Stateful Streamable HTTP**: Keep stateful Streamable HTTP enabled (the default). It serves both MCP 2025 clients (`Mcp-Session-Id` + `GET` SSE) and MCP 2026 clients (sessionless `POST` + `subscriptions/listen`). Do not enable FastMCP's `stateless_http` option on a shared endpoint, as it removes the legacy `GET` SSE channel.
-- **FastMCP 4 & OAuth callback compatibility**: The server targets `fastmcp>=4.0.6,<5` and `mcp[cli]>=2.0.0,<3`. The `Dockerfile` applies a version-guarded patch that stops advertising RFC 9207 `authorization_response_iss_parameter_supported` as mandatory for compatibility with Codex CLI OAuth callbacks, failing the build loudly if the upstream FastMCP target changes.
+- **Stateful Streamable HTTP**: Keep stateful Streamable HTTP enabled (the default). It serves both MCP 2025 clients (`Mcp-Session-Id` + `GET` SSE) and MCP 2026 clients (sessionless `POST`). Do not enable FastMCP's `stateless_http` option on a shared endpoint, as it removes the legacy `GET` SSE channel.
+- **`subscriptions/listen` (disabled by default)**: Because this server exposes a static tool and resource catalog and never publishes runtime change notifications, FastMCP's `subscriptions/listen` handler is disabled by default (`listChanged: false`, `resources.subscribe: false`). This avoids holding idle SSE streams open on serverless platforms like Cloud Run. Current MCP `2026-07-28` clients (including current Antigravity releases) respect these capability flags; older `modelcontextprotocol/go-sdk` clients (prior to v1.8.0) that fail during tool loading with HTTP `404` / `session not found` on `subscriptions/listen` can opt back in by setting `FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN=true`.
+- **FastMCP 4 & OAuth callback compatibility**: The server targets `fastmcp>=4.2.5,<5` and `mcp[cli]>=2.0.0,<3`. The `Dockerfile` applies a version-guarded patch that stops advertising RFC 9207 `authorization_response_iss_parameter_supported` as mandatory for compatibility with Codex CLI OAuth callbacks, failing the build loudly if the upstream FastMCP target changes.
 
 ### Google Cloud Run Deployment
 
