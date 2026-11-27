@@ -25,21 +25,21 @@ from ads_mcp import propose_and_confirm as pac
 from ads_mcp.tools import assets_mcp
 import ads_mcp.utils as utils
 
-_ALLOWED_VIDEO_EXTENSIONS = frozenset(
-    {
-        ".3gp",
-        ".avi",
-        ".flv",
-        ".mkv",
-        ".mov",
-        ".mp4",
-        ".mpeg",
-        ".mpg",
-        ".ogg",
-        ".webm",
-        ".wmv",
-    }
-)
+_VIDEO_EXTENSION_TO_MIME_TYPE: dict[str, str] = {
+    ".3gp": "video/3gpp",
+    ".avi": "video/x-msvideo",
+    ".flv": "video/x-flv",
+    ".mkv": "video/x-matroska",
+    ".mov": "video/quicktime",
+    ".mp4": "video/mp4",
+    ".mpeg": "video/mpeg",
+    ".mpg": "video/mpeg",
+    ".ogg": "video/ogg",
+    ".webm": "video/webm",
+    ".wmv": "video/x-ms-wmv",
+}
+
+_ALLOWED_VIDEO_EXTENSIONS = frozenset(_VIDEO_EXTENSION_TO_MIME_TYPE)
 
 
 class VideoPrivacy(str, Enum):
@@ -100,7 +100,8 @@ async def upload_video_asset(
 
     resolved_path = os.path.realpath(video_path)
     ext = os.path.splitext(resolved_path)[1].lower()
-    if ext not in _ALLOWED_VIDEO_EXTENSIONS:
+    content_type = _VIDEO_EXTENSION_TO_MIME_TYPE.get(ext)
+    if content_type is None:
         allowed = ", ".join(sorted(_ALLOWED_VIDEO_EXTENSIONS))
         raise ToolError(
             f"Error: Unsupported video file extension '{ext}'. Must be one of: {allowed}."
@@ -178,9 +179,12 @@ async def upload_video_asset(
     )
 
     def _commit() -> str:
+        session = youtube_service.create_you_tube_video_upload(request=req)
         with open(resolved_path, "rb") as video_stream:
-            response = youtube_service.create_you_tube_video_upload(
-                request=req, stream=video_stream
+            response = session.upload(
+                video_stream,
+                size=file_stat.st_size,
+                content_type=content_type,
             )
         return (
             "Successfully uploaded video to Google Ads. "
