@@ -19,13 +19,13 @@ server using `@mcp.tool` annotations, thereby 'coordinating' the bootstrapping
 of the server.
 """
 
+from contextlib import contextmanager
 import os
 from typing import Any
+import fastmcp
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp_tasks import TasksExtension
-from mcp import types as mcp_types
-from mcp.server.subscriptions import InMemorySubscriptionBus, ListenHandler
 from ads_mcp.audit import AuditMiddleware
 from ads_mcp.auth_storage import (
     create_audit_storage,
@@ -38,28 +38,62 @@ _CLIENT_SECRET = os.environ.get("GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET")
 _BASE_URL = os.environ.get("GOOGLE_ADS_MCP_BASE_URL", "http://localhost:8080")
 _JWT_SIGNING_KEY = os.environ.get("GOOGLE_ADS_MCP_JWT_SIGNING_KEY")
 
-if _CLIENT_ID and _CLIENT_SECRET:
-    client_storage = create_client_storage()
-    provider_kwargs: dict[str, Any] = {
-        "client_id": _CLIENT_ID,
-        "client_secret": _CLIENT_SECRET,
-        "base_url": _BASE_URL,
-        "required_scopes": [
-            "openid",
-            "https://www.googleapis.com/auth/userinfo.email",
-            "https://www.googleapis.com/auth/userinfo.profile",
-            "https://www.googleapis.com/auth/adwords",
-        ],
-    }
-    if _JWT_SIGNING_KEY:
-        provider_kwargs["jwt_signing_key"] = _JWT_SIGNING_KEY
-    if client_storage is not None:
-        provider_kwargs["client_storage"] = client_storage
 
-    auth = GoogleProvider(**provider_kwargs)
-    mcp = FastMCP("Google Ads Server", auth=auth)
-else:
-    mcp = FastMCP("Google Ads Server")
+@contextmanager
+def _default_subscriptions_listen_disabled():
+    """Disables FastMCP's subscriptions/listen unless explicitly configured.
+
+    Google Ads MCP exposes a static tool and resource catalog and never
+    publishes change notifications, so holding open `subscriptions/listen`
+    streams is unnecessary and keeps request-billed serverless instances
+    (such as Cloud Run) active until timeout. Callers that need
+    `subscriptions/listen` can opt in via FastMCP's native
+    `FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN=true` environment variable or
+    `fastmcp.settings.enable_subscriptions_listen`.
+    """
+    settings = fastmcp.settings
+    previous_value = settings.enable_subscriptions_listen
+    if "enable_subscriptions_listen" in settings.model_fields_set:
+        yield
+        return
+
+    env_settings = type(settings)()
+    effective_value = (
+        env_settings.enable_subscriptions_listen
+        if "enable_subscriptions_listen" in env_settings.model_fields_set
+        else False
+    )
+    settings.enable_subscriptions_listen = effective_value
+    try:
+        yield
+    finally:
+        settings.enable_subscriptions_listen = previous_value
+        settings.model_fields_set.discard("enable_subscriptions_listen")
+
+
+with _default_subscriptions_listen_disabled():
+    if _CLIENT_ID and _CLIENT_SECRET:
+        client_storage = create_client_storage()
+        provider_kwargs: dict[str, Any] = {
+            "client_id": _CLIENT_ID,
+            "client_secret": _CLIENT_SECRET,
+            "base_url": _BASE_URL,
+            "required_scopes": [
+                "openid",
+                "https://www.googleapis.com/auth/userinfo.email",
+                "https://www.googleapis.com/auth/userinfo.profile",
+                "https://www.googleapis.com/auth/adwords",
+            ],
+        }
+        if _JWT_SIGNING_KEY:
+            provider_kwargs["jwt_signing_key"] = _JWT_SIGNING_KEY
+        if client_storage is not None:
+            provider_kwargs["client_storage"] = client_storage
+
+        auth = GoogleProvider(**provider_kwargs)
+        mcp = FastMCP("Google Ads Server", auth=auth)
+    else:
+        mcp = FastMCP("Google Ads Server")
 
 mcp.add_extension(TasksExtension())
 mcp.add_middleware(
@@ -69,35 +103,6 @@ mcp.add_middleware(
         server=mcp,
     )
 )
-
-
-def ensure_subscriptions_listen(server: FastMCP) -> bool:
-    """Register the MCP 2026 subscription stream when FastMCP omits it.
-
-    FastMCP 4 (including 4.0.3) builds its low-level ``Server`` without the SDK's
-    ``on_subscriptions_listen`` handler. Some modern clients open that stream
-    while loading tools; without it, the SDK returns HTTP 404 / method not
-    found, which mcp-go reports misleadingly as a missing session.
-
-    The guard preserves a native FastMCP implementation once one is shipped.
-
-    Returns:
-        True when the compatibility handler was installed, otherwise False.
-    """
-    low_level_server = server._mcp_server
-    if "subscriptions/listen" in low_level_server._request_handlers:
-        return False
-
-    subscription_bus = InMemorySubscriptionBus()
-    low_level_server.add_request_handler(
-        "subscriptions/listen",
-        mcp_types.SubscriptionsListenRequestParams,
-        ListenHandler(subscription_bus),
-    )
-    return True
-
-
-ensure_subscriptions_listen(mcp)
 
 
 def initialize_and_mount_tools(parent_mcp: FastMCP) -> None:
@@ -158,4 +163,5 @@ def initialize_and_mount_tools(parent_mcp: FastMCP) -> None:
 
 
 # Automatically initialize and mount tools upon import
-initialize_and_mount_tools(mcp)
+with _default_subscriptions_listen_disabled():
+    initialize_and_mount_tools(mcp)
