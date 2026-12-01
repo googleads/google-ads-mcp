@@ -450,6 +450,348 @@
         }
       },
       "annotations": {
+        "destructiveHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Manages negative keywords across Campaigns, Ad Groups, and Shared Sets.\n\nSupports batch `CREATE` and `REMOVE` operations (removing criteria always uses\n`operation='REMOVE'`, never UPDATE). Enforces least-privilege safety: `REMOVE`\nverifies targets are negative keywords and refuses to remove positive keywords\nor non-keyword criteria.\n\nBuilt-in Reference Guardrails (surfaced in `change_items` during `validate_only=True`):\n- **Single-word BROAD warning**: Flags any 1-word `BROAD` negative keyword.\n- **Positive-keyword conflict check**: Checks active `ENABLED` positive keywords\n  in the target campaign, ad group, or attached shared-set campaigns for overlaps.\n- **Scope blast-radius disclosure**: When mutating a `SHARED_SET`, discloses the\n  shared set metadata and count/names of affected `ENABLED` campaigns.\n\nPropose & Confirm Workflow (`validate_only` and `checksum`):\n1. Call `manage_negative_keywords` with `validate_only=True` (the default). After validation passes, the tool returns structured `change_items` (including any guardrail warnings) and a `checksum` without committing changes.\n2. Present the `change_items` and any warnings to the user and wait for explicit user approval.\n3. Only after user confirmation, call `manage_negative_keywords` with `validate_only=False` along with the exact same parameters and the `checksum` returned by the previous `validate_only=True` call.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Checksum of the validated operation returned by a prior `validate_only=True` call. Required when `validate_only=False`."
+          },
+          "criterion_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of numeric criterion IDs to remove (paired with `target_id`).\nUse either `criterion_ids` or `criterion_resource_names` for REMOVE."
+          },
+          "criterion_resource_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of full criterion resource names to remove\n(e.g. `['customers/1234567890/campaignCriteria/456~789']`). Optional alternative\nto `target_id` + `criterion_ids` for REMOVE."
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "Google Ads Customer ID (digits or hyphenated, e.g. '1234567890')."
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "A single negative keyword specification with text and match type.",
+                  "properties": {
+                    "match_type": {
+                      "description": "Supported match types for negative keywords.",
+                      "enum": [
+                        "EXACT",
+                        "PHRASE",
+                        "BROAD"
+                      ],
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "match_type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of negative keyword objects (`{'text': ..., 'match_type': 'EXACT'|'PHRASE'|'BROAD'}`).\nRequired for CREATE (batch up to 5,000 items)."
+          },
+          "level": {
+            "description": "Where the negative keywords live. Must be 'CAMPAIGN', 'AD_GROUP', or 'SHARED_SET'.",
+            "enum": [
+              "CAMPAIGN",
+              "AD_GROUP",
+              "SHARED_SET"
+            ],
+            "type": "string"
+          },
+          "login_customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional manager customer ID to use as the login-customer-id header."
+          },
+          "operation": {
+            "description": "The operation to perform. Must be 'CREATE' or 'REMOVE'.",
+            "enum": [
+              "CREATE",
+              "REMOVE"
+            ],
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Numeric ID of the parent Campaign, Ad Group, or Shared Set (e.g. '456').\nRequired for CREATE and for REMOVE when using `criterion_ids`."
+          },
+          "validate_only": {
+            "default": true,
+            "description": "If True (default), validates the request, runs guardrail checks, and returns proposed `change_items` and a `checksum` without committing changes. If False, requires `checksum` from a prior `validate_only=True` call to commit the mutation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_id",
+          "operation",
+          "level"
+        ],
+        "type": "object"
+      },
+      "name": "criteria_manage_negative_keywords",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "title": "Criteria Manage Negative Keywords"
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Manages Shared Negative Sets (`SharedSet`), campaign links (`CampaignSharedSet`), and account links (`CustomerNegativeCriterion`).\n\nRestricts mutations strictly to negative exclusion shared sets:\n`NEGATIVE_KEYWORDS`, `NEGATIVE_PLACEMENTS`, and `ACCOUNT_LEVEL_NEGATIVE_KEYWORDS`.\n\nSupported operations:\n- **CREATE**: Creates a new unattached negative shared set (`name` and `shared_set_type` required).\n- **UPDATE**: Renames an existing negative shared set (`shared_set_id` and `name` required).\n- **REMOVE**: Removes an existing negative shared set (`shared_set_id` required).\n- **ATTACH_TO_CAMPAIGNS**: Batch-attaches a `NEGATIVE_KEYWORDS` or `NEGATIVE_PLACEMENTS` shared set to one or more campaigns (`shared_set_id` and `campaign_ids` required).\n- **DETACH_FROM_CAMPAIGNS**: Batch-detaches a shared set from one or more campaigns (`shared_set_id` and `campaign_ids` required).\n- **ATTACH_TO_ACCOUNT**: Attaches an `ACCOUNT_LEVEL_NEGATIVE_KEYWORDS` or `NEGATIVE_PLACEMENTS` shared set at the account level via `CustomerNegativeCriterion` (`shared_set_id` required).\n- **DETACH_FROM_ACCOUNT**: Detaches an account-level shared set (`shared_set_id` required).\n\nBuilt-in Reference Guardrails (surfaced in `change_items` during `validate_only=True`):\n- **Scope blast-radius disclosure**: Reports shared set metadata, member count, and the count/names of affected `ENABLED` campaigns (including account-wide `ENABLED` campaigns for account-level sets).\n- **Positive-keyword conflict check**: When attaching a negative keyword shared set to `ENABLED` campaigns or the account, checks for overlap with active positive keywords.\n\nPropose & Confirm Workflow (`validate_only` and `checksum`):\n1. Call `manage_shared_negative_sets` with `validate_only=True` (the default). After validation passes, the tool returns structured `change_items` and a `checksum` without committing changes.\n2. Present the `change_items` and any warnings to the user and wait for explicit user approval.\n3. Only after user confirmation, call `manage_shared_negative_sets` with `validate_only=False` along with the exact same parameters and the `checksum` returned by the previous `validate_only=True` call.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of numeric Campaign IDs (up to 5,000) to attach or detach.\nRequired for ATTACH_TO_CAMPAIGNS and DETACH_FROM_CAMPAIGNS."
+          },
+          "checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Checksum of the validated operation returned by a prior `validate_only=True` call. Required when `validate_only=False`."
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "Google Ads Customer ID (digits or hyphenated, e.g. '1234567890')."
+          },
+          "login_customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional manager customer ID to use as the login-customer-id header."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Shared set name (1-255 UTF-8 bytes). Required for CREATE and UPDATE."
+          },
+          "operation": {
+            "description": "Operation to perform: 'CREATE', 'UPDATE', 'REMOVE', 'ATTACH_TO_CAMPAIGNS',\n'DETACH_FROM_CAMPAIGNS', 'ATTACH_TO_ACCOUNT', or 'DETACH_FROM_ACCOUNT'.",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "REMOVE",
+              "ATTACH_TO_CAMPAIGNS",
+              "DETACH_FROM_CAMPAIGNS",
+              "ATTACH_TO_ACCOUNT",
+              "DETACH_FROM_ACCOUNT"
+            ],
+            "type": "string"
+          },
+          "shared_set_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Numeric ID of the existing SharedSet (e.g. '456').\nRequired for all operations except CREATE."
+          },
+          "shared_set_type": {
+            "anyOf": [
+              {
+                "description": "Supported negative exclusion SharedSet types.",
+                "enum": [
+                  "NEGATIVE_KEYWORDS",
+                  "NEGATIVE_PLACEMENTS",
+                  "ACCOUNT_LEVEL_NEGATIVE_KEYWORDS"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Shared set type for CREATE: 'NEGATIVE_KEYWORDS', 'NEGATIVE_PLACEMENTS',\nor 'ACCOUNT_LEVEL_NEGATIVE_KEYWORDS'. Immutable after creation."
+          },
+          "validate_only": {
+            "default": true,
+            "description": "If True (default), validates the request, runs guardrail checks, and returns proposed `change_items` and a `checksum` without mutating the account. If False, requires `checksum` from a prior `validate_only=True` call to commit the mutation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_id",
+          "operation"
+        ],
+        "type": "object"
+      },
+      "name": "criteria_manage_shared_negative_sets",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "x-fastmcp-wrap-result": true
+      },
+      "title": "Criteria Manage Shared Negative Sets"
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
         "readOnlyHint": true
       },
       "description": "Returns ids of customers directly accessible by the user authenticating the call.\n\nUse this tool first to discover available customer IDs if the user hasn't\nprovided one. Most other tools require a valid customer ID as input.",

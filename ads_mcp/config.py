@@ -28,7 +28,14 @@ DEFAULT_CONFIG_FILE = "tools_config.yaml"
 CONFIG_PATH_ENV_VAR = "GOOGLE_ADS_MCP_TOOLS_CONFIG"
 
 # Default categories that are supported by the server
-ALL_CATEGORIES = ["customers", "search", "metadata", "labels", "assets"]
+ALL_CATEGORIES = [
+    "customers",
+    "search",
+    "metadata",
+    "labels",
+    "assets",
+    "criteria",
+]
 
 
 class ToolsConfig:

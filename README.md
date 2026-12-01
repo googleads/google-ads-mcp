@@ -28,7 +28,7 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that e
 The Google Ads MCP Server exposes [MCP Tools](https://modelcontextprotocol.io/docs/concepts/tools) and [MCP Resources](https://modelcontextprotocol.io/docs/concepts/resources) backed by the [Google Ads API](https://developers.google.com/google-ads/api/reference/rpc/latest/overview). It supports:
 
 - **Read & reporting workflows**: GAQL queries, accessible customer discovery, resource field metadata, and API reference resources.
-- **Guarded account mutations**: Asset creation, video uploads, and label management protected by a two-step **Propose & Confirm** workflow.
+- **Guarded account mutations**: Asset creation, video uploads, label management, negative keyword management, and shared negative set management protected by a two-step **Propose & Confirm** workflow.
 - **Flexible deployment**: Run locally over `stdio` with Application Default Credentials, or over **Streamable HTTP** with FastMCP's OAuth proxy and structured audit logging.
 
 > **Notes:**
@@ -168,6 +168,8 @@ By default, tools are mounted with their category namespace prefix (`<namespace>
 | `assets_upload_video_asset` | `assets` | Mutate | Uploads a local video file to YouTube via a background task so it can be referenced by video assets (local `stdio` mode only). |
 | `labels_manage_labels` | `labels` | Mutate | Creates, updates, and removes account labels. |
 | `labels_manage_label_associations` | `labels` | Mutate | Creates and removes label associations on `CAMPAIGN`, `CUSTOMER`, `AD_GROUP`, and `AD_GROUP_CRITERION` resources. |
+| `criteria_manage_negative_keywords` | `criteria` | Mutate | Batch-creates and removes negative keywords (`EXACT`, `PHRASE`, `BROAD`) across `CAMPAIGN`, `AD_GROUP`, and `SHARED_SET` levels, with single-word `BROAD` warnings, active positive-keyword conflict checks, and shared-set blast-radius disclosures. |
+| `criteria_manage_shared_negative_sets` | `criteria` | Mutate | Creates, renames, and removes negative shared sets (`NEGATIVE_KEYWORDS`, `NEGATIVE_PLACEMENTS`, `ACCOUNT_LEVEL_NEGATIVE_KEYWORDS`), batch-attaches/detaches them on campaigns (`CampaignSharedSet`), and attaches/detaches account-level lists (`CustomerNegativeCriterion`) with blast-radius and conflict guardrails. |
 
 ### Available Resources
 
@@ -184,7 +186,7 @@ By default, tools are mounted with their category namespace prefix (`<namespace>
 
 ### Propose & Confirm Safety Workflow
 
-All mutate tools (`assets_create_asset`, `assets_upload_video_asset`, `labels_manage_labels`, and `labels_manage_label_associations`) enforce a mandatory two-step safety workflow:
+All mutate tools (`assets_create_asset`, `assets_upload_video_asset`, `labels_manage_labels`, `labels_manage_label_associations`, `criteria_manage_negative_keywords`, and `criteria_manage_shared_negative_sets`) enforce a mandatory two-step safety workflow:
 
 1. **Propose (`validate_only=True`, default)**: Validates the operation (including a Google Ads API `validate_only` dry run where supported) without committing changes. Returns human-readable `change_items` and a cryptographic `checksum` bound to the `customer_id` and parameters.
 2. **Confirm (`validate_only=False`)**: After explicit user approval, pass the exact same parameters and `customer_id` along with the `checksum` from step 1. Missing or mismatched checksums are rejected before mutating the account.
@@ -218,6 +220,7 @@ namespaces:
   # Disable mutate categories for a strictly read-only deployment
   labels: false
   assets: false
+  criteria: false
 ```
 
 ### Tool Call Auditability

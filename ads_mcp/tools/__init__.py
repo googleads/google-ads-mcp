@@ -17,3 +17,4 @@
 from fastmcp import FastMCP
 
 assets_mcp = FastMCP("assets")
+criteria_mcp = FastMCP("criteria")
