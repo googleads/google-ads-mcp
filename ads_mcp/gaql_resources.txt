@@ -85,6 +85,7 @@ custom_interest
 customer
 customer_asset
 customer_asset_set
+customer_budget_network_setting
 customer_client
 customer_client_link
 customer_conversion_goal
@@ -130,6 +131,13 @@ landing_page_view
 language_constant
 lead_form_submission_data
 life_event
+lift_measurement_age_range
+lift_measurement_campaign
+lift_measurement_config
+lift_measurement_device
+lift_measurement_flight
+lift_measurement_gender
+lift_measurement_video
 local_services_employee
 local_services_lead
 local_services_lead_conversation
@@ -158,6 +166,7 @@ qualifying_question
 recommendation
 recommendation_subscription
 remarketing_action
+search_lift_keyword_bundle
 search_term_view
 shared_criterion
 shared_set
