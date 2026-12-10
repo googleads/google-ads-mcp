@@ -20,6 +20,23 @@ from unittest.mock import MagicMock, patch, mock_open
 from ads_mcp.tools import search
 
 
+class TestSearchToolRegistration(unittest.IsolatedAsyncioTestCase):
+    """Test cases for the published `search` tool definition."""
+
+    async def test_published_description_includes_hints_and_resources(self):
+        """Tests that clients receive the full generated description.
+
+        The description must not stop at the docstring's `Args:` section, or
+        the hints and the list of valid resources never reach the model.
+        """
+        tools = await search.search_mcp.list_tools()
+        tool = next(t for t in tools if t.name == "search")
+        self.assertIn("### Hints", tool.description)
+        self.assertIn("### Valid resources", tool.description)
+        self.assertIn("campaign", tool.description)
+        self.assertIn("get_resource_metadata", tool.description)
+
+
 class TestSearch(unittest.TestCase):
     """Test cases for the search tool."""
 

@@ -78,7 +78,7 @@
     "output_tokens": 22,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 37333
+    "tool_tokens": 37985
   },
   {
     "prompt": "Find metrics compatible with ad_group.",
@@ -96,7 +96,7 @@
     "output_tokens": 22,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 23897
+    "tool_tokens": 25211
   },
   {
     "prompt": "Create a label 'High Priority' with color #FF0000 for customer {customer_id}.",
