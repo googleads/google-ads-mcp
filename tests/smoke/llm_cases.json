@@ -42,13 +42,13 @@
     "output_tokens": 73,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 65
+    "tool_tokens": 60
   },
   {
     "prompt": "Get keywords for campaign 'Summer Sale' in account {customer_id}.",
     "expected_tool": "search_search",
     "prompt_tokens": 5957,
-    "output_tokens": 60,
+    "output_tokens": 72,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
     "tool_tokens": 63
@@ -60,16 +60,16 @@
     "output_tokens": 22,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 23897
+    "tool_tokens": 25211
   },
   {
     "prompt": "Generate a daily report of clicks for all active campaigns in account {customer_id}.",
     "expected_tool": "search_search",
     "prompt_tokens": 5959,
-    "output_tokens": 81,
+    "output_tokens": 87,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 65
+    "tool_tokens": 63
   },
   {
     "prompt": "What fields are available for the campaign resource?",
@@ -78,7 +78,7 @@
     "output_tokens": 22,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 37985
+    "tool_tokens": 38117
   },
   {
     "prompt": "Find metrics compatible with ad_group.",
@@ -87,7 +87,7 @@
     "output_tokens": 24,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 25823
+    "tool_tokens": 25955
   },
   {
     "prompt": "What segments can I select with the customer resource?",
@@ -105,7 +105,7 @@
     "output_tokens": 61,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 72
+    "tool_tokens": 68
   },
   {
     "prompt": "Remove label with ID 12345 for customer {customer_id}.",
@@ -123,7 +123,7 @@
     "output_tokens": 77,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 78
+    "tool_tokens": 75
   },
   {
     "prompt": "Upload video '/tmp/test.mp4' titled 'Test Video' with description 'A test video' for customer {customer_id}.",
@@ -141,7 +141,7 @@
     "output_tokens": 55,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 69
+    "tool_tokens": 71
   },
   {
     "prompt": "Create a sitelink asset with text 'About Us' and final URL 'https://example.com/about' for customer {customer_id}.",
@@ -150,7 +150,7 @@
     "output_tokens": 73,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 71
+    "tool_tokens": 69
   },
   {
     "prompt": "Add 'free' (PHRASE) and 'cheap' (EXACT) as negative keywords to campaign 67890 for customer {customer_id}.",
@@ -177,6 +177,6 @@
     "output_tokens": 74,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 94
+    "tool_tokens": 90
   }
 ]
