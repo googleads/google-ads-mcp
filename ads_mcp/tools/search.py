@@ -148,7 +148,14 @@ def _search_tool_description() -> str:
 # runtime. Uses the `add_tool` method instead of an annnotation since `add_tool`
 # provides the flexibility needed to generate the description while also
 # including the `search` method's docstring.
+# The description is passed explicitly: when it is derived from the docstring,
+# FastMCP keeps only the text before the `Args:` section, which drops the hints
+# and the list of valid resources.
 search.__doc__ = _search_tool_description()
 search_mcp.add_tool(
-    Tool.from_function(search, annotations=ToolAnnotations(readOnlyHint=True))
+    Tool.from_function(
+        search,
+        description=search.__doc__.strip(),
+        annotations=ToolAnnotations(readOnlyHint=True),
+    )
 )
