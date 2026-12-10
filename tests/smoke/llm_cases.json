@@ -2,7 +2,7 @@
   {
     "prompt": "List the customers I can access.",
     "expected_tool": "customers_list_accessible_customers",
-    "prompt_tokens": 4037,
+    "prompt_tokens": 5942,
     "output_tokens": 14,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
@@ -11,16 +11,16 @@
   {
     "prompt": "Find campaigns matching 'Test Campaign' for customer {customer_id}.",
     "expected_tool": "search_search",
-    "prompt_tokens": 4051,
+    "prompt_tokens": 5956,
     "output_tokens": 66,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 62
+    "tool_tokens": 64
   },
   {
     "prompt": "Show me all my accounts.",
     "expected_tool": "customers_list_accessible_customers",
-    "prompt_tokens": 4036,
+    "prompt_tokens": 5941,
     "output_tokens": 14,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
@@ -29,7 +29,7 @@
   {
     "prompt": "Which customers do I have access to?",
     "expected_tool": "customers_list_accessible_customers",
-    "prompt_tokens": 4038,
+    "prompt_tokens": 5943,
     "output_tokens": 14,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
@@ -38,61 +38,61 @@
   {
     "prompt": "Find enabled ad groups for customer {customer_id}.",
     "expected_tool": "search_search",
-    "prompt_tokens": 4048,
-    "output_tokens": 87,
+    "prompt_tokens": 5953,
+    "output_tokens": 73,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 62
+    "tool_tokens": 60
   },
   {
     "prompt": "Get keywords for campaign 'Summer Sale' in account {customer_id}.",
     "expected_tool": "search_search",
-    "prompt_tokens": 4052,
-    "output_tokens": 106,
+    "prompt_tokens": 5957,
+    "output_tokens": 72,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 61
+    "tool_tokens": 63
   },
   {
     "prompt": "Show me the metrics for customer {customer_id}.",
     "expected_tool": "search_search",
-    "prompt_tokens": 4048,
-    "output_tokens": 88,
+    "prompt_tokens": 5953,
+    "output_tokens": 22,
     "model": "gemini-3.5-flash-lite",
     "thought_tokens": null,
-    "tool_tokens": 62
+    "tool_tokens": 25211
   },
   {
     "prompt": "Generate a daily report of clicks for all active campaigns in account {customer_id}.",
     "expected_tool": "search_search",
-    "prompt_tokens": 4054,
-    "output_tokens": 81,
+    "prompt_tokens": 5959,
+    "output_tokens": 87,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 61
+    "tool_tokens": 63
   },
   {
     "prompt": "What fields are available for the campaign resource?",
     "expected_tool": "metadata_get_resource_metadata",
-    "prompt_tokens": 4039,
+    "prompt_tokens": 5944,
     "output_tokens": 22,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 37985
+    "tool_tokens": 38117
   },
   {
     "prompt": "Find metrics compatible with ad_group.",
     "expected_tool": "metadata_get_resource_metadata",
-    "prompt_tokens": 4038,
+    "prompt_tokens": 5943,
     "output_tokens": 24,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 25823
+    "tool_tokens": 25955
   },
   {
     "prompt": "What segments can I select with the customer resource?",
     "expected_tool": "metadata_get_resource_metadata",
-    "prompt_tokens": 4040,
+    "prompt_tokens": 5945,
     "output_tokens": 22,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
@@ -101,34 +101,34 @@
   {
     "prompt": "Create a label 'High Priority' with color #FF0000 for customer {customer_id}.",
     "expected_tool": "labels_manage_labels",
-    "prompt_tokens": 4059,
-    "output_tokens": 69,
-    "thought_tokens": null,
-    "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 70
-  },
-  {
-    "prompt": "Remove label with ID 12345 for customer {customer_id}.",
-    "expected_tool": "labels_manage_labels",
-    "prompt_tokens": 4054,
-    "output_tokens": 53,
+    "prompt_tokens": 5964,
+    "output_tokens": 61,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
     "tool_tokens": 68
   },
   {
-    "prompt": "Associate label 12345 with campaign 67890 for customer {customer_id}.",
-    "expected_tool": "labels_manage_label_associations",
-    "prompt_tokens": 4060,
-    "output_tokens": 81,
+    "prompt": "Remove label with ID 12345 for customer {customer_id}.",
+    "expected_tool": "labels_manage_labels",
+    "prompt_tokens": 5959,
+    "output_tokens": 53,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 79
+    "tool_tokens": 72
+  },
+  {
+    "prompt": "Associate label 12345 with campaign 67890 for customer {customer_id}.",
+    "expected_tool": "labels_manage_label_associations",
+    "prompt_tokens": 5965,
+    "output_tokens": 77,
+    "thought_tokens": null,
+    "model": "gemini-3.5-flash-lite",
+    "tool_tokens": 75
   },
   {
     "prompt": "Upload video '/tmp/test.mp4' titled 'Test Video' with description 'A test video' for customer {customer_id}.",
     "expected_tool": "assets_upload_video_asset",
-    "prompt_tokens": 4066,
+    "prompt_tokens": 5971,
     "output_tokens": 70,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
@@ -137,7 +137,7 @@
   {
     "prompt": "Create a text asset with text 'Buy now!' for customer {customer_id}.",
     "expected_tool": "assets_create_asset",
-    "prompt_tokens": 4054,
+    "prompt_tokens": 5959,
     "output_tokens": 55,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
@@ -146,10 +146,37 @@
   {
     "prompt": "Create a sitelink asset with text 'About Us' and final URL 'https://example.com/about' for customer {customer_id}.",
     "expected_tool": "assets_create_asset",
-    "prompt_tokens": 4067,
+    "prompt_tokens": 5972,
     "output_tokens": 73,
     "thought_tokens": null,
     "model": "gemini-3.5-flash-lite",
-    "tool_tokens": 67
+    "tool_tokens": 69
+  },
+  {
+    "prompt": "Add 'free' (PHRASE) and 'cheap' (EXACT) as negative keywords to campaign 67890 for customer {customer_id}.",
+    "expected_tool": "criteria_manage_negative_keywords",
+    "prompt_tokens": 5977,
+    "output_tokens": 97,
+    "model": "gemini-3.5-flash-lite",
+    "thought_tokens": null,
+    "tool_tokens": 77
+  },
+  {
+    "prompt": "Create a shared negative keyword list named 'Brand Safety Negatives' for customer {customer_id}.",
+    "expected_tool": "criteria_manage_shared_negative_sets",
+    "prompt_tokens": 5962,
+    "output_tokens": 66,
+    "model": "gemini-3.5-flash-lite",
+    "thought_tokens": null,
+    "tool_tokens": 75
+  },
+  {
+    "prompt": "Attach shared negative keyword set 555 to campaigns 101 and 102 for customer {customer_id}.",
+    "expected_tool": "criteria_manage_shared_negative_sets",
+    "prompt_tokens": 5969,
+    "output_tokens": 74,
+    "model": "gemini-3.5-flash-lite",
+    "thought_tokens": null,
+    "tool_tokens": 90
   }
 ]

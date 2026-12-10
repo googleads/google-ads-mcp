@@ -30,16 +30,24 @@ class TestToolsConfig(unittest.TestCase):
         self.assertTrue(config.is_namespace_enabled("metadata"))
         self.assertTrue(config.is_namespace_enabled("labels"))
         self.assertTrue(config.is_namespace_enabled("assets"))
+        self.assertTrue(config.is_namespace_enabled("criteria"))
         self.assertFalse(config.is_namespace_enabled("unknown_category"))
 
         self.assertEqual(config.get_namespace_prefix("customers"), "customers")
         self.assertEqual(config.get_namespace_prefix("search"), "search")
         self.assertEqual(config.get_namespace_prefix("labels"), "labels")
         self.assertEqual(config.get_namespace_prefix("assets"), "assets")
+        self.assertEqual(config.get_namespace_prefix("criteria"), "criteria")
 
         self.assertTrue(config.is_tool_enabled("search", "search"))
         self.assertTrue(config.is_tool_enabled("assets", "create_asset"))
         self.assertTrue(config.is_tool_enabled("labels", "manage_labels"))
+        self.assertTrue(
+            config.is_tool_enabled("criteria", "manage_negative_keywords")
+        )
+        self.assertTrue(
+            config.is_tool_enabled("criteria", "manage_shared_negative_sets")
+        )
 
     def test_boolean_namespaces(self):
         """Tests namespaces enabled via simple booleans."""
