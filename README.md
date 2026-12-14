@@ -82,6 +82,8 @@ When the command finishes, note the credentials path printed to the console (`Cr
 
 Setting `GOOGLE_ADS_MCP_OAUTH_CLIENT_ID` and `GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET` enables FastMCP's [OAuth proxy](https://gofastmcp.com/servers/auth/oauth-proxy) for dynamic per-user Google OAuth login and automatically switches the server transport from `stdio` to `streamable-http` (default endpoint: `http://localhost:8080/mcp`).
 
+By default, the OAuth proxy only accepts loopback client redirect URIs (`http://localhost:*`, `http://127.0.0.1:*`, and `http://[::1]:*`). If you connect remote web clients (such as `claude.ai`) or desktop clients using custom URI schemes, explicitly allowlist their callback patterns via `GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS`.
+
 Run the server as a standalone process or container (see [Deployment](#deployment) and [Environment Variables Reference](#environment-variables-reference)), then point your MCP client at the HTTP endpoint—no server secrets are stored in client configs.
 
 ### 3. Configure Your MCP Client
@@ -246,6 +248,7 @@ Audit records can also be persisted to `filetree`, `redis`, `firestore`, or `mem
 | `GOOGLE_ADS_MCP_OAUTH_CLIENT_SECRET` | Google Cloud OAuth 2.0 Client Secret. |
 | `GOOGLE_ADS_MCP_BASE_URL` | Public base URL of the HTTP server (default: `http://localhost:8080`). |
 | `GOOGLE_ADS_MCP_JWT_SIGNING_KEY` | Recommended for multi-instance or persistent HTTP deployments to sign FastMCP JWTs consistently. |
+| `GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS` | Optional comma-separated allowlist of OAuth client redirect URI patterns (e.g., `https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,http://localhost:*,http://127.0.0.1:*`). Supports wildcard ports (`http://localhost:*`), leading subdomain wildcards (`https://*.example.com/*`), and path wildcards (`/auth/*`). Defaults to loopback-only (`http://localhost:*`, `http://127.0.0.1:*`, `http://[::1]:*`) when unset or blank. Set to `*` alone to explicitly allow any non-unsafe redirect URI (logs a security warning; not recommended for production). |
 | `FASTMCP_ENABLE_SUBSCRIPTIONS_LISTEN` | Optional FastMCP setting (`true`/`false`). Disabled by default by this server because its catalog is static and idle `subscriptions/listen` streams keep request-billed serverless instances (such as Cloud Run) active. Set to `true` to opt in for clients that require `subscriptions/listen`. |
 
 #### OAuth State & Audit Persistence
@@ -354,6 +357,11 @@ gcloud run deploy google-ads-mcp \
 ```
 
 Add `GOOGLE_ADS_LOGIN_CUSTOMER_ID=YOUR_MANAGER_CUSTOMER_ID` to `--set-env-vars` if your accounts are accessed via a manager account.
+
+> **Allowlisting remote MCP clients on Cloud Run:** By default, the OAuth proxy only allows loopback redirect URIs (`http://localhost:*`, `http://127.0.0.1:*`, `http://[::1]:*`). If you connect web or custom-scheme MCP clients (for example, `claude.ai`), configure `GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS` using `--env-vars-file` or a custom `gcloud` delimiter so commas inside the allowlist are not treated as variable separators:
+> ```shell
+> --set-env-vars="^|^...|GOOGLE_ADS_MCP_ALLOWED_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,http://localhost:*,http://127.0.0.1:*"
+> ```
 
 #### Step 3: Connect Your MCP Client
 
