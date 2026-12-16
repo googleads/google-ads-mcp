@@ -11,7 +11,6 @@ on:
   push:
     tags:
       - "v*.*.*"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,12 +34,11 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Validate and prepare the package version
+      - name: Validate package version
         id: version
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
-          RUN_ID: ${{ github.run_id }}
         run: |
           python - <<'PY'
           import os
@@ -49,8 +47,7 @@ jobs:
           import tomllib
 
           pyproject_path = pathlib.Path("pyproject.toml")
-          pyproject_text = pyproject_path.read_text(encoding="utf-8")
-          project = tomllib.loads(pyproject_text)["project"]
+          project = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))["project"]
           declared_version = project["version"]
 
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", declared_version):
@@ -59,38 +56,20 @@ jobs:
                   "release workflow"
               )
 
-          event_name = os.environ["EVENT_NAME"]
-          package_version = declared_version
-
-          if event_name == "push":
+          if os.environ["EVENT_NAME"] == "push":
               expected_tag = f"v{declared_version}"
               if os.environ["REF_NAME"] != expected_tag:
                   raise SystemExit(
                       f"tag {os.environ['REF_NAME']!r} does not match "
                       f"project.version {declared_version!r}"
                   )
-          elif event_name == "workflow_dispatch":
-              package_version = f"{declared_version}.dev{os.environ['RUN_ID']}"
-              updated_text, replacements = re.subn(
-                  r'(?m)^version = "[^"]+"$',
-                  f'version = "{package_version}"',
-                  pyproject_text,
-                  count=1,
-              )
-              if replacements != 1:
-                  raise SystemExit(
-                      "could not update exactly one project.version entry"
-                  )
-              pyproject_path.write_text(updated_text, encoding="utf-8")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              print(f"package-version={package_version}", file=output)
+              print(f"package-version={declared_version}", file=output)
           PY
 
       - name: Validate the production tag
         if: github.event_name == 'push'
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package-version }}
         run: |
           if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Production tags must use the exact vX.Y.Z form." >&2
@@ -110,33 +89,6 @@ jobs:
             echo "The tagged commit is not part of origin/main." >&2
             exit 1
           fi
-
-          python - <<'PY'
-          import json
-          import os
-          import urllib.error
-          import urllib.request
-
-          version = os.environ["PACKAGE_VERSION"]
-          url = f"https://pypi.org/pypi/google-ads-mcp/{version}/json"
-          request = urllib.request.Request(
-              url,
-              headers={"Accept": "application/json"},
-          )
-
-          try:
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  json.load(response)
-          except urllib.error.HTTPError as error:
-              if error.code == 404:
-                  raise SystemExit(0)
-              raise
-
-          raise SystemExit(
-              f"google-ads-mcp {version} already exists on PyPI; "
-              "published versions cannot be replaced"
-          )
-          PY
 
       - name: Install build tools
         run: python -m pip install --upgrade pip build twine
@@ -244,74 +196,11 @@ jobs:
                   raise SystemExit(f"installed wheel is missing {filename}")
           PY
 
-      - name: Generate checksums
-        run: |
-          mkdir -p release-assets
-          sha256sum dist/* > release-assets/SHA256SUMS
-
-      - name: Upload validated distributions
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: python-package-distributions-${{ github.run_id }}
-          path: |
-            dist/*
-            release-assets/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 7
-
-  publish-testpypi:
-    name: Publish to TestPyPI
-    if: github.event_name == 'workflow_dispatch'
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/p/google-ads-mcp
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Download validated distributions
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: python-package-distributions-${{ github.run_id }}
-          path: artifact
-
-      - name: Publish distributions to TestPyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
-        with:
-          packages-dir: artifact/dist/
-          repository-url: https://test.pypi.org/legacy/
-
-  publish-pypi:
-    name: Publish to PyPI
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/p/google-ads-mcp
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Download validated distributions
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: python-package-distributions-${{ github.run_id }}
-          path: artifact
-
-      - name: Publish distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
-        with:
-          packages-dir: artifact/dist/
-
   github-release:
-    name: Create GitHub Release
+    name: Draft GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs:
       - build
-      - publish-pypi
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -319,42 +208,18 @@ jobs:
       - name: Check out the source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Download validated release assets
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: python-package-distributions-${{ github.run_id }}
-          path: artifact
-
-      - name: Create or resume the release
+      - name: Create draft release with generated notes
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            is_draft="$(
-              gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft
-            )"
-            if [ "$is_draft" != "true" ]; then
-              for asset in artifact/dist/* artifact/release-assets/SHA256SUMS; do
-                asset_name="$(basename "$asset")"
-                if ! gh release view "$GITHUB_REF_NAME" --json assets \
-                  --jq '.assets[].name' | grep -Fxq "$asset_name"; then
-                  echo "Published release is missing asset $asset_name." >&2
-                  exit 1
-                fi
-              done
-              exit 0
-            fi
-          else
-            gh release create "$GITHUB_REF_NAME" \
-              --draft \
-              --generate-notes \
-              --title "$GITHUB_REF_NAME" \
-              --verify-tag
+            echo "Release $GITHUB_REF_NAME already exists; skipping draft creation."
+            exit 0
           fi
 
-          gh release upload "$GITHUB_REF_NAME" \
-            artifact/dist/* \
-            artifact/release-assets/SHA256SUMS \
-            --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --generate-notes \
+            --title "$GITHUB_REF_NAME" \
+            --verify-tag
