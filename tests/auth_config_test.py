@@ -41,12 +41,16 @@ except ImportError:
     RedisStore = None
 
 try:
-    from key_value.aio.stores.firestore import FirestoreStore
+    from key_value.aio.stores.firestore import (
+        FirestoreStore,
+        FirestoreV1KeySanitizationStrategy,
+    )
 
     HAS_FIRESTORE = True
 except ImportError:
     HAS_FIRESTORE = False
     FirestoreStore = None
+    FirestoreV1KeySanitizationStrategy = None
 
 from ads_mcp.auth_storage import create_client_storage
 import ads_mcp.coordinator as coord
@@ -175,6 +179,34 @@ class TestAuthConfig(unittest.TestCase):
         self.assertIn("key_sanitization_strategy", kwargs)
         self.assertIn("collection_sanitization_strategy", kwargs)
         self.assertIs(store, mock_store.return_value)
+
+    @unittest.skipUnless(HAS_FIRESTORE, "firestore package not installed")
+    @patch("key_value.aio.stores.firestore.FirestoreStore")
+    def test_create_client_storage_firestore_document_ids(self, mock_store):
+        """Keys with a reserved prefix are hashed, other ids stay the same."""
+        os.environ["GOOGLE_ADS_MCP_STORAGE_TYPE"] = "firestore"
+        create_client_storage()
+        strategy = mock_store.call_args.kwargs["key_sanitization_strategy"]
+
+        def document_id(key):
+            strategy.validate(key)
+            return strategy.sanitize(key)
+
+        reserved = ["H_dPV-RfD5PBlfCC", "S_dPV-RfD5PBlfCC"]
+        # A key that looks like the id of another key must not share it.
+        reserved.append(document_id(reserved[0]))
+        ids = [document_id(key) for key in reserved]
+        for id_ in ids:
+            self.assertRegex(id_, r"^H_[0-9a-f]{64}$")
+        self.assertEqual(len(set(ids)), len(reserved))
+
+        stock = FirestoreV1KeySanitizationStrategy()
+        for key in (
+            "dPV-RfD5PBlfCC",
+            "https://chatgpt.com/oauth/codex/test-client",
+            "a" * 2000,
+        ):
+            self.assertEqual(document_id(key), stock.sanitize(key))
 
     @unittest.skipUnless(HAS_FIRESTORE, "firestore package not installed")
     @patch("key_value.aio.stores.firestore.FirestoreStore")
