@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import pathlib
 from typing import TYPE_CHECKING, Any
@@ -101,6 +102,23 @@ def _create_kv_storage(
 
         from google.auth.exceptions import DefaultCredentialsError
 
+        class KeySanitizationStrategy(FirestoreV1KeySanitizationStrategy):
+            """Hashes keys with a reserved prefix instead of rejecting them.
+
+            The library keeps "H_" and "S_" for its own ids and raises
+            InvalidKeyError for keys that start with them. FastMCP's OAuth keys
+            come from secrets.token_urlsafe(), so 1 in 2,048 of them does. All
+            other keys keep the document id they already have.
+            """
+
+            def validate(self, value: str) -> None:
+                pass
+
+            def sanitize(self, value: str) -> str:
+                if value.startswith(("H_", "S_")):
+                    return f"H_{hashlib.sha256(value.encode()).hexdigest()}"
+                return super().sanitize(value)
+
         # Both project and database are optional: when omitted, the store falls
         # back to Application Default Credentials and the '(default)' database,
         # which is what a Cloud Run deployment normally wants.
@@ -110,9 +128,7 @@ def _create_kv_storage(
             store = FirestoreStore(
                 project=fs_project,
                 database=fs_database,
-                key_sanitization_strategy=(
-                    FirestoreV1KeySanitizationStrategy()
-                ),
+                key_sanitization_strategy=KeySanitizationStrategy(),
                 collection_sanitization_strategy=(
                     FirestoreV1CollectionSanitizationStrategy()
                 ),
