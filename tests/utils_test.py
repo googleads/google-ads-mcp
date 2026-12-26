@@ -307,6 +307,58 @@ class TestUtils(unittest.TestCase):
         self.assertIn("Request ID: req-999", formatted)
         self.assertIn("Something went wrong.", formatted)
 
+    def test_format_google_ads_error_resource_exhausted(self):
+        """Tests that the failure packed in a 429 error is made readable."""
+        from datetime import timedelta
+        from google.ads.googleads.v26.errors.types.errors import (
+            ErrorDetails,
+            GoogleAdsError,
+            GoogleAdsFailure,
+            QuotaErrorDetails,
+        )
+        from google.api_core.exceptions import ResourceExhausted
+        from google.protobuf.any_pb2 import Any
+
+        failure = GoogleAdsFailure(
+            errors=[
+                GoogleAdsError(
+                    message="Too many requests. Retry in 2561 seconds.",
+                    details=ErrorDetails(
+                        quota_error_details=QuotaErrorDetails(
+                            rate_name="Operations per day",
+                            retry_delay=timedelta(seconds=2561),
+                        )
+                    ),
+                ),
+                GoogleAdsError(message="No quota details."),
+            ]
+        )
+        detail = Any()
+        detail.Pack(GoogleAdsFailure.pb(failure))
+        self.assertEqual(
+            utils.format_google_ads_error(
+                ResourceExhausted("Quota exhausted.", details=[detail])
+            ),
+            "Google Ads API Error: Too many requests. Retry in 2561 seconds.\n"
+            "Limit: Operations per day\n"
+            "Retry after: 2561 seconds\n"
+            "Google Ads API Error: No quota details.",
+        )
+
+    def test_format_google_ads_error_resource_exhausted_no_failure(self):
+        """Tests that a 429 error without a failure keeps only its message."""
+        from google.api_core.exceptions import ResourceExhausted
+        from google.protobuf.any_pb2 import Any
+        from google.rpc.error_details_pb2 import RetryInfo
+
+        details = [RetryInfo(), Any(value=b"\x02X")]
+        self.assertEqual(
+            utils.format_google_ads_error(
+                ResourceExhausted("Quota exhausted.", details=details)
+            ),
+            "Google Ads API Error: Quota exhausted.",
+        )
+
     def test_get_googleads_service_from_client_attaches_interceptor(self):
         """Tests that get_googleads_service_from_client attaches MCPHeaderInterceptor."""
         from unittest.mock import MagicMock

@@ -33,6 +33,7 @@ from google.ads.googleads.v25.services.services.google_ads_service import (
 from google.ads.googleads.v25.services.services.shared_set_service import (
     SharedSetServiceClient,
 )
+from google.api_core.exceptions import ResourceExhausted
 from google.auth.credentials import AnonymousCredentials
 
 from ads_mcp.mcp_header_interceptor import MCPHeaderInterceptor
@@ -912,6 +913,23 @@ class TestManageSharedNegativeSets(unittest.TestCase):
             "also attached account-wide",
             rem_fields["Scope Blast Radius (Affected ENABLED Campaigns)"],
         )
+
+    @patch("ads_mcp.utils.get_googleads_client")
+    def test_resource_exhausted_formatted(self, mock_get_client):
+        """A 429 error during verification raises a readable ToolError."""
+        mock_get_client.return_value = self.mock_client
+        self.mock_ga_service.search_stream.side_effect = ResourceExhausted(
+            "Quota exhausted."
+        )
+
+        with self.assertRaisesRegex(
+            ToolError, ": Google Ads API Error: Quota exhausted.$"
+        ):
+            sns.manage_shared_negative_sets(
+                customer_id="1234567890",
+                operation="REMOVE",
+                shared_set_id="500",
+            )
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ from typing import Any
 
 from fastmcp.exceptions import ToolError
 from google.ads.googleads.errors import GoogleAdsException
+from google.api_core.exceptions import ResourceExhausted
 from mcp.types import ToolAnnotations
 from typing_extensions import TypedDict
 
@@ -165,7 +166,7 @@ def _format_keyword_preview(keywords: Sequence[dict[str, str]]) -> str:
 
 
 def _format_exception_detail(exc: Exception) -> str:
-    if isinstance(exc, GoogleAdsException):
+    if isinstance(exc, (GoogleAdsException, ResourceExhausted)):
         return utils.format_google_ads_error(exc)
     return str(exc)
 

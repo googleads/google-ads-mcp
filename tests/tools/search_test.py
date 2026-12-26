@@ -235,3 +235,22 @@ class TestSearch(unittest.TestCase):
             "Google Ads API Error: Invalid field name", str(context.exception)
         )
         self.assertIn("Request ID: req-123", str(context.exception))
+
+    @patch("ads_mcp.utils.get_googleads_service")
+    def test_search_resource_exhausted(self, mock_get_service):
+        """Tests that search raises a readable ToolError for a 429 error."""
+        from fastmcp.exceptions import ToolError
+        from google.api_core.exceptions import ResourceExhausted
+
+        mock_get_service.return_value.search_stream.side_effect = (
+            ResourceExhausted("Quota exhausted.")
+        )
+
+        with self.assertRaisesRegex(
+            ToolError, "^Google Ads API Error: Quota exhausted.$"
+        ):
+            search.search(
+                customer_id="1234567890",
+                fields=["campaign.id"],
+                resource="campaign",
+            )

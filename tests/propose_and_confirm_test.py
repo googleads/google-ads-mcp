@@ -27,6 +27,7 @@ from google.ads.googleads.v26.errors.types.errors import (
 )
 from google.ads.googleads.v26.errors.types.request_error import RequestErrorEnum
 from google.ads.googleads.v26.services.types.asset_service import AssetOperation
+from google.api_core.exceptions import ResourceExhausted
 from ads_mcp import propose_and_confirm as pac
 from ads_mcp import utils
 
@@ -303,6 +304,25 @@ class TestProposeAndConfirm(unittest.TestCase):
         self.assertIn("Failed to create asset:", msg)
         self.assertIn("Request ID: req-abc-123", msg)
         self.assertIn("Invalid customer ID.", msg)
+
+    def test_propose_and_confirm_formats_resource_exhausted(self):
+        """Tests that a 429 error is formatted cleanly into ToolError."""
+        with self.assertRaisesRegex(
+            ToolError,
+            "^Failed to mutate:\nGoogle Ads API Error: Quota exhausted.$",
+        ):
+            pac.propose_and_confirm(
+                customer_id="1234567890",
+                validate_only=True,
+                checksum=None,
+                operation_payload={"tool": "test"},
+                change_items=[],
+                validate_fn=MagicMock(
+                    side_effect=ResourceExhausted("Quota exhausted.")
+                ),
+                commit_fn=MagicMock(),
+                error_prefix="Failed to mutate",
+            )
 
 
 if __name__ == "__main__":

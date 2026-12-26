@@ -16,6 +16,8 @@
 
 from typing import Any, Dict
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from google.api_core.exceptions import ResourceExhausted
 from mcp.types import ToolAnnotations
 import ads_mcp.utils as utils
 
@@ -67,6 +69,8 @@ def get_resource_metadata(
                 filterable.add(field.name)
             if field.sortable:
                 sortable.add(field.name)
+    except ResourceExhausted as e:
+        raise ToolError(utils.format_google_ads_error(e)) from e
     except Exception as e:
         utils.logger.warning(f"Failed attributes query: {e}")
         # Fallback to original behavior if category filter fails
@@ -84,6 +88,8 @@ def get_resource_metadata(
                         filterable.add(field.name)
                     if field.sortable:
                         sortable.add(field.name)
+        except ResourceExhausted as e2:
+            raise ToolError(utils.format_google_ads_error(e2)) from e2
         except Exception as e2:
             utils.logger.error(f"Fallback attributes query failed: {e2}")
             raise RuntimeError(
@@ -104,6 +110,8 @@ def get_resource_metadata(
                 filterable.add(field.name)
             if field.sortable:
                 sortable.add(field.name)
+    except ResourceExhausted as e:
+        raise ToolError(utils.format_google_ads_error(e)) from e
     except Exception as e:
         utils.logger.error(f"Failed metrics/segments query: {e}")
         raise RuntimeError(

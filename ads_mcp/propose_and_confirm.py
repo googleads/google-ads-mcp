@@ -26,6 +26,7 @@ from typing import Any
 
 from fastmcp.exceptions import ToolError
 from google.ads.googleads.errors import GoogleAdsException
+from google.api_core.exceptions import ResourceExhausted
 from google.protobuf.message import Message as PbMessage
 import proto
 
@@ -256,7 +257,7 @@ def format_proposal_response(
 
 def _format_exception(error_prefix: str, exc: Exception) -> str:
     """Formats GoogleAdsException or generic Exception with error_prefix."""
-    if isinstance(exc, GoogleAdsException):
+    if isinstance(exc, (GoogleAdsException, ResourceExhausted)):
         return f"{error_prefix}:\n{utils.format_google_ads_error(exc)}"
     return f"{error_prefix}: {exc}"
 
