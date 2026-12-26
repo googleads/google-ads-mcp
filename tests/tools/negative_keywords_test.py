@@ -34,6 +34,7 @@ from google.ads.googleads.v25.services.services.google_ads_service import (
 from google.ads.googleads.v25.services.services.shared_criterion_service import (
     SharedCriterionServiceClient,
 )
+from google.api_core.exceptions import ResourceExhausted
 from google.auth.credentials import AnonymousCredentials
 
 from ads_mcp.mcp_header_interceptor import MCPHeaderInterceptor
@@ -799,6 +800,25 @@ class TestManageNegativeKeywords(unittest.TestCase):
                 customer_id="1234567890",
                 operation="CREATE",
                 level="CAMPAIGN",
+                target_id="100",
+                keywords=[{"text": "free", "match_type": "EXACT"}],
+            )
+
+    @patch("ads_mcp.utils.get_googleads_client")
+    def test_resource_exhausted_formatted(self, mock_get_client):
+        """A 429 error during verification raises a readable ToolError."""
+        mock_get_client.return_value = self.mock_client
+        self.mock_ga_service.search_stream.side_effect = ResourceExhausted(
+            "Quota exhausted."
+        )
+
+        with self.assertRaisesRegex(
+            ToolError, ": Google Ads API Error: Quota exhausted.$"
+        ):
+            nk.manage_negative_keywords(
+                customer_id="1234567890",
+                operation="CREATE",
+                level="SHARED_SET",
                 target_id="100",
                 keywords=[{"text": "free", "match_type": "EXACT"}],
             )

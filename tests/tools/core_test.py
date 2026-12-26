@@ -17,6 +17,9 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+from fastmcp.exceptions import ToolError
+from google.api_core.exceptions import ResourceExhausted
+
 from ads_mcp.tools import core
 
 
@@ -40,6 +43,20 @@ class TestCoreTools(unittest.TestCase):
         self.assertEqual(result, ["1234567890", "9876543210"])
         mock_get_service.assert_called_once_with("CustomerService")
         mock_service.list_accessible_customers.assert_called_once()
+
+    @patch("ads_mcp.utils.get_googleads_service")
+    def test_list_accessible_customers_resource_exhausted(
+        self, mock_get_service
+    ):
+        """Tests that a 429 error is raised as a readable ToolError."""
+        mock_get_service.return_value.list_accessible_customers.side_effect = (
+            ResourceExhausted("Quota exhausted.")
+        )
+
+        with self.assertRaisesRegex(
+            ToolError, "^Google Ads API Error: Quota exhausted.$"
+        ):
+            core.list_accessible_customers()
 
 
 if __name__ == "__main__":

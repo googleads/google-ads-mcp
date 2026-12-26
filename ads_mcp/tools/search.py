@@ -24,6 +24,7 @@ search_mcp = FastMCP("search")
 from ads_mcp.audit import redact_gaql_text
 import ads_mcp.utils as utils
 from google.ads.googleads.errors import GoogleAdsException
+from google.api_core.exceptions import ResourceExhausted
 from fastmcp.exceptions import ToolError
 
 
@@ -83,7 +84,7 @@ def search(
                     utils.format_output_row(row, batch.field_mask.paths)
                 )
         return final_output
-    except GoogleAdsException as ex:
+    except (GoogleAdsException, ResourceExhausted) as ex:
         raise ToolError(utils.format_google_ads_error(ex)) from ex
 
 

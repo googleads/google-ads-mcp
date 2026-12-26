@@ -17,6 +17,9 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+from fastmcp.exceptions import ToolError
+from google.api_core.exceptions import ResourceExhausted
+
 from ads_mcp.tools import get_resource_metadata
 
 
@@ -154,6 +157,27 @@ class TestGetResourceMetadata(unittest.TestCase):
             "API call to search_google_ads_fields failed: Fail 2",
             str(cm.exception),
         )
+
+    @patch("ads_mcp.utils.get_googleads_service")
+    @patch("ads_mcp.utils.get_googleads_type")
+    def test_get_resource_metadata_resource_exhausted(
+        self, mock_get_type, mock_get_service
+    ):
+        """Tests that a 429 error in any query raises a readable ToolError."""
+        search_fields = mock_get_service.return_value.search_google_ads_fields
+        exhausted = ResourceExhausted("Quota exhausted.")
+
+        for responses in (
+            [exhausted],
+            [Exception("API Error"), exhausted],
+            [[], exhausted],
+        ):
+            with self.subTest(responses=responses):
+                search_fields.side_effect = responses
+                with self.assertRaisesRegex(
+                    ToolError, "^Google Ads API Error: Quota exhausted.$"
+                ):
+                    get_resource_metadata.get_resource_metadata("campaign")
 
     @patch("ads_mcp.utils.get_googleads_service")
     @patch("ads_mcp.utils.get_googleads_type")

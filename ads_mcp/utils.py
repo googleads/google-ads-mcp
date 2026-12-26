@@ -29,9 +29,11 @@ from unittest.mock import patch
 from google.ads.googleads.client import GoogleAdsClient
 from google.ads.googleads.errors import GoogleAdsException
 from google.ads.googleads.util import get_nested_attr
+from google.ads.googleads.v26.errors.types.errors import GoogleAdsFailure
 from google.ads.googleads.v26.services.services.google_ads_service import (
     GoogleAdsServiceClient,
 )
+from google.api_core.exceptions import ResourceExhausted
 import google.auth
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.message import Message as PbMessage
@@ -68,8 +70,27 @@ def is_remote_oauth_mode() -> bool:
     )
 
 
-def format_google_ads_error(ex: GoogleAdsException) -> str:
-    """Formats a GoogleAdsException into a human-readable error message."""
+def _format_resource_exhausted(ex: ResourceExhausted) -> str:
+    """Formats a 429 error, which the client library doesn't convert."""
+    lines = []
+    for detail in ex.details:
+        if not getattr(detail, "type_url", "").endswith(".GoogleAdsFailure"):
+            continue
+        for error in GoogleAdsFailure.deserialize(detail.value).errors:
+            lines.append(f"Google Ads API Error: {error.message}")
+            quota = error.details.quota_error_details
+            if quota.rate_name:
+                lines.append(f"Limit: {quota.rate_name}")
+            if quota.retry_delay:
+                seconds = quota.retry_delay.total_seconds()
+                lines.append(f"Retry after: {seconds:.0f} seconds")
+    return "\n".join(lines) or f"Google Ads API Error: {ex.message}"
+
+
+def format_google_ads_error(ex: GoogleAdsException | ResourceExhausted) -> str:
+    """Formats a Google Ads API error into a human-readable error message."""
+    if isinstance(ex, ResourceExhausted):
+        return _format_resource_exhausted(ex)
     error_msgs = [
         f"Google Ads API Error: {error.message}" for error in ex.failure.errors
     ]

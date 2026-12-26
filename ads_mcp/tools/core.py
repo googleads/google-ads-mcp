@@ -16,6 +16,7 @@
 
 from typing import List
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 import ads_mcp.utils as utils
@@ -23,6 +24,7 @@ import ads_mcp.utils as utils
 from google.ads.googleads.v26.services.types.customer_service import (
     ListAccessibleCustomersResponse,
 )
+from google.api_core.exceptions import ResourceExhausted
 
 customers_mcp = FastMCP("customers")
 
@@ -38,9 +40,12 @@ def list_accessible_customers() -> List[str]:
         List[str]: A list of customer IDs.
     """
     ga_service = utils.get_googleads_service("CustomerService")
-    accessible_customers: ListAccessibleCustomersResponse = (
-        ga_service.list_accessible_customers()
-    )
+    try:
+        accessible_customers: ListAccessibleCustomersResponse = (
+            ga_service.list_accessible_customers()
+        )
+    except ResourceExhausted as ex:
+        raise ToolError(utils.format_google_ads_error(ex)) from ex
     # remove customer/ from the start of each resource
     return [
         cust_rn.removeprefix("customers/")
