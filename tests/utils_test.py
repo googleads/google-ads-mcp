@@ -19,6 +19,9 @@ from google.ads.googleads.v26.enums.types.campaign_status import (
     CampaignStatusEnum,
 )
 from google.ads.googleads.v26.common.types.metrics import Metrics
+from google.ads.googleads.v26.services.types.google_ads_service import (
+    GoogleAdsRow,
+)
 from google.protobuf.field_mask_pb2 import FieldMask
 
 from ads_mcp import utils
@@ -72,6 +75,121 @@ class TestUtils(unittest.TestCase):
         fm = FieldMask(paths=["foo", "bar"])
         formatted = utils.format_output_value(fm)
         self.assertEqual(formatted, "foo,bar")
+
+    def _received(self, **fields):
+        """Returns a row as the client gets it: written to bytes and back."""
+        return GoogleAdsRow.deserialize(
+            GoogleAdsRow.serialize(GoogleAdsRow(**fields))
+        )
+
+    def test_format_output_row_unset_scalar_is_none(self):
+        """Tests that an optional field the API did not send is None."""
+        row = self._received(
+            ad_group_criterion={"criterion_id": 7, "quality_info": {}},
+            metrics={"clicks": 7},
+        )
+        self.assertEqual(
+            utils.format_output_row(
+                row,
+                [
+                    "ad_group_criterion.criterion_id",
+                    "ad_group_criterion.quality_info.quality_score",
+                    "ad_group_criterion.negative",
+                    "metrics.clicks",
+                    "metrics.search_impression_share",
+                    "metrics.unique_users",
+                ],
+            ),
+            {
+                "ad_group_criterion.criterion_id": 7,
+                "ad_group_criterion.quality_info.quality_score": None,
+                "ad_group_criterion.negative": None,
+                "metrics.clicks": 7,
+                "metrics.search_impression_share": None,
+                "metrics.unique_users": None,
+            },
+        )
+
+    def test_format_output_row_explicit_defaults_are_kept(self):
+        """Tests that a 0, False or empty string that was sent is kept."""
+        row = self._received(
+            campaign={"tracking_url_template": ""},
+            campaign_budget={"explicitly_shared": False},
+            metrics={"clicks": 0, "conversions": 0.0},
+        )
+        formatted = utils.format_output_row(
+            row,
+            [
+                "campaign.tracking_url_template",
+                "campaign_budget.explicitly_shared",
+                "metrics.clicks",
+                "metrics.conversions",
+            ],
+        )
+        self.assertEqual(formatted["campaign.tracking_url_template"], "")
+        self.assertIs(formatted["campaign_budget.explicitly_shared"], False)
+        self.assertEqual(formatted["metrics.clicks"], 0)
+        self.assertEqual(formatted["metrics.conversions"], 0.0)
+
+    def test_format_output_row_unset_parent(self):
+        """Tests that fields of a message that was not sent are None."""
+        row = self._received(metrics={"clicks": 1})
+        self.assertEqual(
+            utils.format_output_row(
+                row,
+                [
+                    "campaign.name",
+                    "campaign.manual_cpc.enhanced_cpc_enabled",
+                ],
+            ),
+            {
+                "campaign.name": None,
+                "campaign.manual_cpc.enhanced_cpc_enabled": None,
+            },
+        )
+
+    def test_format_output_row_unset_oneof_scalar(self):
+        """Tests that only the member of a oneof that was sent has a value."""
+        budget = {"approved_spending_limit_type": "INFINITE"}
+        attr = "account_budget.approved_spending_limit_micros"
+        row = self._received(account_budget=budget)
+        self.assertEqual(utils.format_output_row(row, [attr]), {attr: None})
+
+        row = self._received(
+            account_budget={"approved_spending_limit_micros": 0}
+        )
+        self.assertEqual(utils.format_output_row(row, [attr]), {attr: 0})
+
+    def test_format_output_row_field_without_presence(self):
+        """Tests that a field that cannot tell 0 from unset stays 0."""
+        attr = "metrics.publisher_purchased_clicks"
+        row = self._received(metrics={"publisher_purchased_clicks": 0})
+        self.assertEqual(utils.format_output_row(row, [attr]), {attr: 0})
+
+    def test_format_output_row_other_types_unchanged(self):
+        """Tests that enums, lists and messages are not turned into None."""
+        row = self._received(campaign={"status": "PAUSED"})
+        self.assertEqual(
+            utils.format_output_row(
+                row,
+                [
+                    "campaign.status",
+                    "campaign.serving_status",
+                    "campaign.listing_type",
+                    "campaign.labels",
+                    "campaign.network_settings",
+                    "ad_group_ad.ad.type",
+                ],
+            ),
+            {
+                "campaign.status": "PAUSED",
+                "campaign.serving_status": "UNSPECIFIED",
+                "campaign.listing_type": "UNSPECIFIED",
+                "campaign.labels": [],
+                "campaign.network_settings": {},
+                "ad_group_ad.ad.type": "UNSPECIFIED",
+            },
+        )
 
     def test_prevent_stdio_inheritance(self):
         """Tests that prevent_stdio_inheritance sets stdin to DEVNULL if not specified."""

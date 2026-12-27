@@ -206,9 +206,37 @@ def format_output_value(value: Any) -> Any:
         return value
 
 
+def _is_unset_scalar(row: proto.Message, attr: str) -> bool:
+    """Returns True if `attr` is an optional scalar the API did not send.
+
+    Reading such a field returns the default of its type, so a missing value
+    would look like a real 0, False or "". Fields that do not track presence
+    are never reported as unset, because their zero may be a real one.
+    """
+    parent_path, _, name = attr.rpartition(".")
+    parent = get_nested_attr(row, parent_path) if parent_path else row
+    if not isinstance(parent, proto.Message):
+        return False
+
+    message = type(parent).pb(parent)
+    field = message.DESCRIPTOR.fields_by_name.get(name)
+    return (
+        field is not None
+        and field.has_presence
+        and field.message_type is None
+        and field.enum_type is None
+        and not message.HasField(field.name)
+    )
+
+
 def format_output_row(row: proto.Message, attributes):
+    """Returns the selected fields of a row, with None for unset scalars."""
     return {
-        attr: format_output_value(get_nested_attr(row, attr))
+        attr: (
+            None
+            if _is_unset_scalar(row, attr)
+            else format_output_value(get_nested_attr(row, attr))
+        )
         for attr in attributes
     }
 

@@ -126,6 +126,9 @@ def _search_tool_description() -> str:
     To leave out removed entities with no activity, remove rows with zero impressions after the query instead
     Filter on status only when asking what is live now
 
+### Hints for missing values
+    A null value means that Google Ads returned no value for the field, it does not mean zero
+
 ### Hints for limits
     Requests to resource change_event must specify a LIMIT of less than or equal to 10000
 
