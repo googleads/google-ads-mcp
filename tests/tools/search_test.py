@@ -17,6 +17,12 @@
 import unittest
 from unittest.mock import MagicMock, patch, mock_open
 
+from google.ads.googleads.v26.services.types.google_ads_service import (
+    GoogleAdsRow,
+    SearchGoogleAdsStreamResponse,
+)
+from google.protobuf.field_mask_pb2 import FieldMask
+
 from ads_mcp.tools import search
 
 
@@ -35,6 +41,42 @@ class TestSearchToolRegistration(unittest.IsolatedAsyncioTestCase):
         self.assertIn("### Valid resources", tool.description)
         self.assertIn("campaign", tool.description)
         self.assertIn("get_resource_metadata", tool.description)
+
+    @patch("ads_mcp.utils.get_googleads_service")
+    async def test_unset_values_reach_clients_as_null(self, mock_get_service):
+        """Tests that a missing quality score is null and a real 0 stays 0."""
+        paths = [
+            "ad_group_criterion.quality_info.quality_score",
+            "metrics.clicks",
+        ]
+        batch = SearchGoogleAdsStreamResponse(
+            results=[
+                GoogleAdsRow(
+                    ad_group_criterion={"quality_info": {"quality_score": 7}},
+                    metrics={"clicks": 3},
+                ),
+                GoogleAdsRow(metrics={"clicks": 0}),
+            ],
+            field_mask=FieldMask(paths=paths),
+        )
+        mock_get_service.return_value.search_stream.return_value = [batch]
+
+        result = await search.search_mcp.call_tool(
+            "search",
+            {
+                "customer_id": "1234567890",
+                "fields": paths,
+                "resource": "keyword_view",
+            },
+        )
+
+        self.assertEqual(
+            result.structured_content["result"],
+            [
+                dict(zip(paths, [7, 3])),
+                dict(zip(paths, [None, 0])),
+            ],
+        )
 
 
 class TestSearch(unittest.TestCase):
